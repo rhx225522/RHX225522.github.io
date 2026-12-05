@@ -11,15 +11,6 @@
     prog.style.transform = "scaleX(" + (max > 0 ? h.scrollTop / max : 0) + ")";
   }
 
-  /* -------- 入场序列：黑屏 + 月亮绽放 -------- */
-  function playIntro() {
-    var ov = document.getElementById("intro");
-    if (!ov) return;
-    requestAnimationFrame(function () { ov.classList.add("play"); });
-    setTimeout(function () { ov.classList.add("out"); }, 1100);
-    setTimeout(function () { ov.remove(); }, 1900);
-  }
-
   /* -------- IO Reveal -------- */
   var rvEls = document.querySelectorAll(".rv");
   if ("IntersectionObserver" in window && rvEls.length) {
@@ -27,11 +18,15 @@
       entries.forEach(function (e) {
         if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
       });
-    }, { threshold: 0.14 });
+    }, { threshold: 0.08, rootMargin: "0px 0px -5% 0px" });
     rvEls.forEach(function (el) { io.observe(el); });
   } else {
     rvEls.forEach(function (el) { el.classList.add("in"); });
   }
+  /* 兜底：2.5s 后仍未 reveal 的元素强制显示，避免图片区块因高度塌陷漏触发 */
+  setTimeout(function () {
+    document.querySelectorAll(".rv:not(.in)").forEach(function (el) { el.classList.add("in"); });
+  }, 2500);
 
   /* -------- 导航 sticky 当前节高亮 -------- */
   var navLinks = Array.prototype.slice.call(document.querySelectorAll("#nav a"));
@@ -124,6 +119,32 @@
     nums.forEach(function (n) { cIo.observe(n); });
   }
 
+  /* -------- 素材焦点画廊：点击缩略图切换主图 -------- */
+  var galThumbs = document.getElementById("galThumbs");
+  var galMain = document.getElementById("galMain");
+  if (galThumbs && galMain) {
+    var mainImg = galMain.querySelector("img");
+    var galNo = document.getElementById("galNo");
+    var galTitle = document.getElementById("galTitle");
+    var galDesc = document.getElementById("galDesc");
+    var btns = galThumbs.querySelectorAll(".gt");
+    btns.forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (b.classList.contains("on")) return;
+        btns.forEach(function (x) { x.classList.remove("on"); });
+        b.classList.add("on");
+        mainImg.src = b.getAttribute("data-src");
+        mainImg.alt = b.getAttribute("data-title");
+        if (galNo) galNo.textContent = b.getAttribute("data-no");
+        if (galTitle) galTitle.textContent = b.getAttribute("data-title");
+        if (galDesc) galDesc.textContent = b.getAttribute("data-desc");
+        galMain.classList.remove("anim");
+        void galMain.offsetWidth;
+        galMain.classList.add("anim");
+      });
+    });
+  }
+
   /* -------- 页脚年份 -------- */
   var yr = document.getElementById("yr");
   if (yr) yr.textContent = "Made in " + new Date().getFullYear();
@@ -132,6 +153,4 @@
   setProg();
   window.addEventListener("scroll", setProg, { passive: true });
   window.addEventListener("resize", setProg);
-  if (document.readyState === "complete") playIntro();
-  else window.addEventListener("load", playIntro);
 })();

@@ -28,25 +28,20 @@
   </nav>
 </header>
 
-<!-- 入场序列 -->
-<div id="intro">
-  <div class="seed"></div>
-  <div class="txt"><span>The moon · full of sixpence</span><span>Look up · see the moon</span></div>
-</div>
-
 <!-- ========== Cover 封面 ========== -->
 <section id="cover" class="cover-stage">
   <div class="film-bg"></div>
+  <video class="cover-video" autoplay muted loop playsinline preload="auto" poster="images/金月与六便士.jpg">
+    <source src="mp4/cover-moon-coin.mp4" type="video/mp4">
+  </video>
+  <div class="cover-veil"></div>
   <div class="cover-inner">
-    <div class="s-no rv">A FILM ON MAUGHAM · 1919</div>
-    <h1 class="rv">月亮与六便士</h1>
-    <div class="en rv">THE MOON AND SIXPENCE</div>
-    <p class="quote-hook rv">满地都是六便士，他却抬头，<em>看见了月亮</em>。</p>
-    <div class="cover-actions rv">
+    <h1 data-font="lishu">月亮与六便士</h1>
+    <p class="quote-hook">满地都是六便士，他却抬头，<em>看见了月亮</em>。</p>
+    <div class="cover-actions">
       <button class="cover-play" id="coverPlay">按 PLAY 欣赏</button>
     </div>
   </div>
-  <div class="film-hint">scroll · explore the making</div>
 </section>
 
 <!-- ========== 引子钩子 ========== -->
@@ -90,7 +85,7 @@
         </div>
       </div>
       <div class="gent-col rv">
-        <img src="images/抠图_绅士背影.png" alt="雾夜绅士背影 · 抠图立绘">
+        <img src="images/油画肖像_思特里克兰德.jpg" alt="思特里克兰德肖像 · 油画">
       </div>
     </div>
   </div>
@@ -140,11 +135,11 @@
       </div>
       <div class="rail-track">
         <div class="slide"><img src="images/gallery-01-人物介绍卡.jpg" alt="S1 开场"><div class="meta"><div><div class="n">S1</div><h4>开场</h4></div><p class="desc">「满地都是六便士，他却抬头看见了月亮」—— 设问钩住观众，亮出书名与作者。</p></div></div>
-        <div class="slide"><img src="images/gallery-02-书页卡-巴黎.jpg" alt="S2 伦敦"><div class="meta"><div><div class="n">S2</div><h4>伦敦</h4></div><p class="desc">四十岁证券经纪人思特里克兰德的「标准人生」，直到那张字条与人间蒸发。</p></div></div>
-        <div class="slide"><img src="images/gallery-03-引文卡-画室.jpg" alt="S3 巴黎"><div class="meta"><div><div class="n">S3</div><h4>巴黎</h4></div><p class="desc">所有人以为私奔，真相是学画画；「我必须画画」书页卡点题。</p></div></div>
+        <div class="slide"><img src="images/雾都街景_1.jpg" alt="S2 伦敦"><div class="meta"><div><div class="n">S2</div><h4>伦敦</h4></div><p class="desc">四十岁证券经纪人思特里克兰德的「标准人生」，直到那张字条与人间蒸发。</p></div></div>
+        <div class="slide"><img src="images/巴黎画室_1.jpg" alt="S3 巴黎"><div class="meta"><div><div class="n">S3</div><h4>巴黎</h4></div><p class="desc">所有人以为私奔，真相是学画画；「我必须画画」书页卡点题。</p></div></div>
         <div class="slide"><img src="images/gallery-04-燃烧的画.jpg" alt="S4 背叛"><div class="meta"><div><div class="n">S4</div><h4>背叛</h4></div><p class="desc">恩人之死，全片最冷的段落——用熄灭的烛火与床头静物控制情绪。</p></div></div>
-        <div class="slide"><img src="images/gallery-05-金句卡-遗言.jpg" alt="S5 塔希提"><div class="meta"><div><div class="n">S5</div><h4>塔希提</h4></div><p class="desc">南太平洋的椰林与大海，他终于画出了属于自己的世界。</p></div></div>
-        <div class="slide"><img src="images/gallery-06-海上明月.jpg" alt="S6 焚烧"><div class="meta"><div><div class="n">S6</div><h4>焚烧</h4></div><p class="desc">麻风、失明、四壁画满壁画，遗言烧掉一切——全片情绪顶点。</p></div></div>
+        <div class="slide"><img src="images/塔希提海湾_1.jpg" alt="S5 塔希提"><div class="meta"><div><div class="n">S5</div><h4>塔希提</h4></div><p class="desc">南太平洋的椰林与大海，他终于画出了属于自己的世界。</p></div></div>
+        <div class="slide"><img src="images/燃烧的画_1.jpg" alt="S6 焚烧"><div class="meta"><div><div class="n">S6</div><h4>焚烧</h4></div><p class="desc">麻风、失明、四壁画满壁画，遗言烧掉一切——全片情绪顶点。</p></div></div>
         <div class="slide"><img src="images/抠图_金月亮.png" alt="S7 收尾" style="object-fit:contain"><div class="meta"><div><div class="n">S7</div><h4>收尾</h4></div><p class="desc">回到观众：「满地六便士里，你抬头，看见月亮了吗？」</p></div></div>
       </div>
       <div class="rail-hint rv"><span>drag · scroll horizontally</span><span class="arrow">—→</span></div>
@@ -163,12 +158,25 @@
       <div><b><span data-count="7">0</span></b><span>幕叙事结构</span></div>
       <div><b><span data-count="1">0</span></b><span>程序合成 BGM · A 大调</span></div>
     </div>
-    <div class="gal rv">
-      <figure class="plate featured"><img src="images/抠图_绅士背影.png" alt="抠图立绘" style="object-fit:contain"><figcaption><span class="no">PLATE 01 · matted</span><h4>雾夜绅士 · 抠图立绘</h4><p>前景提取 · 透明 PNG · 亮度提 18% 用于深底排版。</p></figcaption></figure>
-      <figure class="plate"><img src="images/抠图_金月亮.png" alt="抠图月亮" style="object-fit:contain"><figcaption><span class="no">PLATE 02 · matted</span><h4>金色满月 · 抠图元素</h4><p>擦除字幕 → 圆掩膜羽化 → trim。</p></figcaption></figure>
-      <figure class="plate"><img src="images/gallery-03-引文卡-画室.jpg" alt="引文卡"><figcaption><span class="no">PLATE 03</span><h4>引文卡 · 巴黎阁楼</h4><p>金边引文 · 配说明注解。</p></figcaption></figure>
-      <figure class="plate"><img src="images/gallery-04-燃烧的画.jpg" alt="燃烧的画"><figcaption><span class="no">PLATE 04</span><h4>燃烧的画</h4><p>说明注解 · 小屋四壁最后的壁画。</p></figcaption></figure>
-      <figure class="plate"><img src="images/gallery-05-金句卡-遗言.jpg" alt="金句卡"><figcaption><span class="no">PLATE 05</span><h4>金句卡 · 临终遗言</h4><p>全片情绪顶点 · 逐行上屏。</p></figcaption></figure>
+    <div class="gal">
+      <div class="gal-stage">
+        <figure class="gal-main" id="galMain">
+          <img src="images/金月与六便士.jpg" alt="金月与六便士" data-fallback="images/金月与六便士.jpg">
+          <figcaption>
+            <span class="no" id="galNo">PLATE 01 · MAIN</span>
+            <h4 id="galTitle">金月与六便士 · 主视觉</h4>
+            <p id="galDesc">金色满月放射爆发，脚下一枚银币——全片「理想与现实」的题眼，用于封面与开场。</p>
+          </figcaption>
+        </figure>
+      </div>
+      <div class="gal-thumbs" id="galThumbs">
+        <button class="gt on" data-src="images/金月与六便士.jpg" data-no="PLATE 01 · MAIN" data-title="金月与六便士 · 主视觉" data-desc="金色满月放射爆发，脚下一枚银币——全片「理想与现实」的题眼，用于封面与开场。"><img src="images/金月与六便士.jpg" alt="金月与六便士"></button>
+        <button class="gt" data-src="images/星夜与银币.jpg" data-no="PLATE 02" data-title="星夜与银币" data-desc="冷蓝星空与银币，梵高式的细腻星夜，用于收尾情绪的落点。"><img src="images/星夜与银币.jpg" alt="星夜与银币"></button>
+        <button class="gt" data-src="images/雾都街景_1.jpg" data-no="PLATE 03" data-title="雾都街景 · 伦敦" data-desc="伏案写信的证券经纪人，室内纵深营造标准人生的沉郁感。"><img src="images/雾都街景_1.jpg" alt="雾都街景"></button>
+        <button class="gt" data-src="images/巴黎画室_1.jpg" data-no="PLATE 04" data-title="巴黎画室" data-desc="阁楼里的画架与作品，「我必须画画」的转折场。"><img src="images/巴黎画室_1.jpg" alt="巴黎画室"></button>
+        <button class="gt" data-src="images/塔希提海湾_1.jpg" data-no="PLATE 05" data-title="塔希提海湾" data-desc="高更风土著壁画与椰林，色彩最浓烈的一章。"><img src="images/塔希提海湾_1.jpg" alt="塔希提海湾"></button>
+        <button class="gt" data-src="images/燃烧的画_1.jpg" data-no="PLATE 06" data-title="燃烧的画" data-desc="黄昏海滩上的熊熊烈火，焚画名场面的情绪顶点。"><img src="images/燃烧的画_1.jpg" alt="燃烧的画"></button>
+      </div>
     </div>
   </div>
 </section>
