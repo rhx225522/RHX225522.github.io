@@ -33,6 +33,7 @@
     height: min(100vh, calc(100vw * 9 / 16));
     box-shadow: 0 20px 60px rgba(0,0,0,.6);
     background: #000;
+    overflow: hidden;
   }
   #frame img.slide {
     position: absolute;
@@ -42,7 +43,38 @@
     object-fit: contain;
     user-select: none;
     -webkit-user-drag: none;
+    opacity: 0;
   }
+  #frame img.slide.active { opacity: 1; }
+
+  /* ===== 转场动画（进入新页） ===== */
+  /* 平滑变体：淡入 + 轻微推近 */
+  @keyframes morphIn {
+    from { opacity: 0; transform: scale(1.045); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  /* 擦除（从右向左盖入） */
+  @keyframes wipeIn {
+    from { clip-path: inset(0 100% 0 0); }
+    to   { clip-path: inset(0 0 0 0); }
+  }
+  /* 分割开合：从中间向左右展开 */
+  @keyframes splitIn {
+    from { clip-path: inset(0 50% 0 50%); }
+    to   { clip-path: inset(0 0 0 0); }
+  }
+  /* 翻页卷曲：右侧卷起翻入 */
+  @keyframes curlIn {
+    0%   { opacity: 0; transform: perspective(1600px) rotateY(38deg); transform-origin: right center; }
+    60%  { opacity: 1; }
+    100% { opacity: 1; transform: perspective(1600px) rotateY(0deg); transform-origin: right center; }
+  }
+
+  .anim-morph  { animation: morphIn var(--dur,1.6s) cubic-bezier(.22,.61,.36,1) both; }
+  .anim-wipe   { animation: wipeIn  var(--dur,1s) cubic-bezier(.4,0,.2,1) both; }
+  .anim-split  { animation: splitIn var(--dur,1.5s) cubic-bezier(.4,0,.2,1) both; }
+  .anim-curl   { animation: curlIn  var(--dur,1.25s) cubic-bezier(.22,.61,.36,1) both; }
+
   /* 页码 */
   #pager {
     position: fixed;
@@ -105,7 +137,8 @@
 <body>
   <div id="stage">
     <div id="frame">
-      <img class="slide" id="current" alt="演示页面">
+      <img class="slide" id="layerA" alt="演示页面">
+      <img class="slide" id="layerB" alt="演示页面">
     </div>
   </div>
   <div id="brand">一头粉发背后的舆论漩涡</div>
@@ -117,9 +150,38 @@
 <script>
   const TOTAL = 22;
   const IMG = i => `images/slide-${String(i).padStart(2, '0')}.jpg`;
-  let cur = 1;
 
-  const current = document.getElementById('current');
+  // 每页转场：kind 对应原 PPT；dur 为毫秒（morph 变体在网页里用淡入+推近近似）
+  // morph=平滑变体(近似) / wipe=擦除 / split=分割开合 / curl=翻页卷曲
+  const TRANS = {
+    1:  { kind: "morph",  dur: 1000 },
+    2:  { kind: "morph",  dur: 2000 },
+    3:  { kind: "morph",  dur: 2000 },
+    4:  { kind: "morph",  dur: 2000 },
+    5:  { kind: "morph",  dur: 2000 },
+    6:  { kind: "morph",  dur: 2000 },
+    7:  { kind: "morph",  dur: 2000 },
+    8:  { kind: "morph",  dur: 2000 },
+    9:  { kind: "morph",  dur: 2000 },
+    10: { kind: "morph",  dur: 2000 },
+    11: { kind: "morph",  dur: 2000 },
+    12: { kind: "morph",  dur: 2000 },
+    13: { kind: "wipe",   dur: 1000 },
+    14: { kind: "morph",  dur: 2000 },
+    15: { kind: "morph",  dur: 2000 },
+    16: { kind: "split",   dur: 1500 },
+    17: { kind: "morph",  dur: 3000 },
+    18: { kind: "morph",  dur: 2000 },
+    19: { kind: "morph",  dur: 2000 },
+    20: { kind: "morph",  dur: 2000 },
+    21: { kind: "curl",    dur: 1250 },
+    22: { kind: "morph",  dur: 2000 }
+  };
+
+  let cur = 1;
+  let activeLayer = "A";
+  const layerA = document.getElementById('layerA');
+  const layerB = document.getElementById('layerB');
   const pager = document.getElementById('pager');
   const endtip = document.getElementById('endtip');
 
@@ -129,14 +191,38 @@
     pre.src = IMG(i);
   }
 
-  function render() {
-    current.src = IMG(cur);
+  function showPage(index, animate) {
+    const nextLayer = activeLayer === "A" ? layerB : layerA;
+    const prevLayer = activeLayer === "A" ? layerA : layerB;
+    const t = TRANS[index] || { kind: "morph", dur: 1600 };
+
+    // 清理上一帧动画类
+    [layerA, layerB].forEach(l => {
+      l.className = "slide";
+      l.style.animation = "none";
+    });
+
+    nextLayer.src = IMG(index);
+    nextLayer.style.setProperty("--dur", (t.dur / 1000) + "s");
+
+    if (animate) {
+      // 强制回流后再加动画类，确保动画重新触发
+      void nextLayer.offsetWidth;
+      nextLayer.className = `slide active anim-${t.kind}`;
+      prevLayer.className = "slide";
+    } else {
+      nextLayer.className = "slide active";
+      prevLayer.className = "slide";
+    }
+
+    activeLayer = nextLayer === layerA ? "A" : "B";
+    cur = index;
     pager.textContent = `${cur} / ${TOTAL}`;
     endtip.style.display = cur === TOTAL ? 'block' : 'none';
   }
 
-  function next() { if (cur < TOTAL) { cur++; render(); } }
-  function prev() { if (cur > 1) { cur--; render(); } }
+  function next() { if (cur < TOTAL) showPage(cur + 1, true); }
+  function prev() { if (cur > 1) showPage(cur - 1, true); }
 
   // 点击：左半屏上一页，右半屏下一页
   document.getElementById('stage').addEventListener('click', (e) => {
@@ -148,8 +234,8 @@
   document.addEventListener('keydown', (e) => {
     if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); next(); }
     if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); prev(); }
-    if (e.key === 'Home') { cur = 1; render(); }
-    if (e.key === 'End') { cur = TOTAL; render(); }
+    if (e.key === 'Home') { showPage(1, false); }
+    if (e.key === 'End') { showPage(TOTAL, false); }
   });
 
   // 触屏滑动
@@ -161,7 +247,7 @@
     if (dx > 50) prev();
   }, {passive: true});
 
-  render();
+  showPage(1, false);
 </script>
 </body>
 </html>
