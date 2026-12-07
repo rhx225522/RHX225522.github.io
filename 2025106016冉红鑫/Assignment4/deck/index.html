@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一头粉发背后的舆论漩涡 · 在线演示</title>
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --accent: #8C1F28;
+    --text: #f2f2f2;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  /* 16:9 画面，等比缩放适配窗口 */
+  #frame {
+    position: relative;
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    box-shadow: 0 20px 60px rgba(0,0,0,.6);
+    background: #000;
+  }
+  #frame img.slide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  /* 页码 */
+  #pager {
+    position: fixed;
+    bottom: 18px;
+    right: 24px;
+    font-size: 14px;
+    letter-spacing: .1em;
+    color: rgba(255,255,255,.75);
+    background: rgba(0,0,0,.45);
+    padding: 6px 12px;
+    border-radius: 999px;
+    z-index: 10;
+  }
+  /* 顶部标题 */
+  #brand {
+    position: fixed;
+    top: 18px;
+    left: 24px;
+    font-size: 14px;
+    letter-spacing: .08em;
+    color: rgba(255,255,255,.7);
+    z-index: 10;
+  }
+  /* 左右两侧热区提示箭头 */
+  .nav-arrow {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,.6);
+    font-size: 28px;
+    z-index: 10;
+    opacity: 0;
+    transition: opacity .2s;
+    pointer-events: none;
+  }
+  #prev { left: 12px; }
+  #next { right: 12px; }
+  #stage:hover ~ .nav-arrow { opacity: 1; }
+  /* 末页提示 */
+  #endtip {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    color: rgba(255,255,255,.6);
+    background: rgba(0,0,0,.45);
+    padding: 6px 14px;
+    border-radius: 999px;
+    z-index: 10;
+    display: none;
+  }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <div id="frame">
+      <img class="slide" id="current" alt="演示页面">
+    </div>
+  </div>
+  <div id="brand">一头粉发背后的舆论漩涡</div>
+  <div class="nav-arrow" id="prev">‹</div>
+  <div class="nav-arrow" id="next">›</div>
+  <div id="pager">1 / 22</div>
+  <div id="endtip">已到最后一页，点击可回到首页</div>
+
+<script>
+  const TOTAL = 22;
+  const IMG = i => `images/slide-${String(i).padStart(2, '0')}.jpg`;
+  let cur = 1;
+
+  const current = document.getElementById('current');
+  const pager = document.getElementById('pager');
+  const endtip = document.getElementById('endtip');
+
+  // 预加载全部图片
+  for (let i = 1; i <= TOTAL; i++) {
+    const pre = new Image();
+    pre.src = IMG(i);
+  }
+
+  function render() {
+    current.src = IMG(cur);
+    pager.textContent = `${cur} / ${TOTAL}`;
+    endtip.style.display = cur === TOTAL ? 'block' : 'none';
+  }
+
+  function next() { if (cur < TOTAL) { cur++; render(); } }
+  function prev() { if (cur > 1) { cur--; render(); } }
+
+  // 点击：左半屏上一页，右半屏下一页
+  document.getElementById('stage').addEventListener('click', (e) => {
+    const x = e.clientX / window.innerWidth;
+    if (x < 0.35) prev(); else next();
+  });
+
+  // 键盘
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); next(); }
+    if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); prev(); }
+    if (e.key === 'Home') { cur = 1; render(); }
+    if (e.key === 'End') { cur = TOTAL; render(); }
+  });
+
+  // 触屏滑动
+  let tx = 0;
+  document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, {passive: true});
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - tx;
+    if (dx < -50) next();
+    if (dx > 50) prev();
+  }, {passive: true});
+
+  render();
+</script>
+</body>
+</html>
