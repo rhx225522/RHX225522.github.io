@@ -4,250 +4,537 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>一头粉发背后的舆论漩涡 · 在线演示</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
-  :root {
-    --bg: #0d0d0d;
-    --accent: #8C1F28;
-    --text: #f2f2f2;
-  }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body {
-    height: 100%;
-    background: var(--bg);
-    color: var(--text);
-    font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
-    overflow: hidden;
-  }
-  #stage {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-  }
-  /* 16:9 画面，等比缩放适配窗口 */
-  #frame {
-    position: relative;
-    width: min(100vw, calc(100vh * 16 / 9));
-    height: min(100vh, calc(100vw * 9 / 16));
-    box-shadow: 0 20px 60px rgba(0,0,0,.6);
-    background: #000;
-    overflow: hidden;
-  }
-  #frame img.slide {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    user-select: none;
-    -webkit-user-drag: none;
-    opacity: 0;
-  }
-  #frame img.slide.active { opacity: 1; }
+:root{
+  --ink:#141414; --paper:#f7f4ef; --paper-2:#efe9e0; --grey:#6b6660;
+  --red:#8C1F28; --red-deep:#6b161d; --pink:#D98AA6; --pink-soft:#f3d3dd;
+  --line:#d9d1c5; --white:#fff;
+  --serif:"Noto Serif SC",serif; --sans:"Noto Sans SC",system-ui,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#0a0a0a;color:var(--ink);font-family:var(--sans);overflow:hidden}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+/* 16:9 舞台 */
+#frame{position:relative;width:min(100vw,calc(100vh*16/9));height:min(100vh,calc(100vw*9/16));background:var(--paper);box-shadow:0 24px 70px rgba(0,0,0,.65);overflow:hidden}
 
-  /* ===== 转场动画（进入新页） ===== */
-  /* 平滑变体：淡入 + 轻微推近 */
-  @keyframes morphIn {
-    from { opacity: 0; transform: scale(1.045); }
-    to   { opacity: 1; transform: scale(1); }
-  }
-  /* 擦除（从右向左盖入） */
-  @keyframes wipeIn {
-    from { clip-path: inset(0 100% 0 0); }
-    to   { clip-path: inset(0 0 0 0); }
-  }
-  /* 分割开合：从中间向左右展开 */
-  @keyframes splitIn {
-    from { clip-path: inset(0 50% 0 50%); }
-    to   { clip-path: inset(0 0 0 0); }
-  }
-  /* 翻页卷曲：右侧卷起翻入 */
-  @keyframes curlIn {
-    0%   { opacity: 0; transform: perspective(1600px) rotateY(38deg); transform-origin: right center; }
-    60%  { opacity: 1; }
-    100% { opacity: 1; transform: perspective(1600px) rotateY(0deg); transform-origin: right center; }
-  }
+/* ===== 页面基类 ===== */
+.slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .55s ease,visibility .55s;overflow:hidden}
+.slide.active{opacity:1;visibility:visible}
+.slide.bg-dark{color:var(--paper)}
+.slide-inner{position:absolute;inset:0;padding:5.2% 6.5%;display:flex;flex-direction:column}
 
-  .anim-morph  { animation: morphIn var(--dur,1.6s) cubic-bezier(.22,.61,.36,1) both; }
-  .anim-wipe   { animation: wipeIn  var(--dur,1s) cubic-bezier(.4,0,.2,1) both; }
-  .anim-split  { animation: splitIn var(--dur,1.5s) cubic-bezier(.4,0,.2,1) both; }
-  .anim-curl   { animation: curlIn  var(--dur,1.25s) cubic-bezier(.22,.61,.36,1) both; }
+/* 通用排版 */
+.kicker{display:inline-flex;align-items:center;gap:.6em;font-size:clamp(11px,1.1vw,15px);letter-spacing:.18em;font-weight:700;color:var(--red);text-transform:uppercase}
+.kicker::before{content:"";width:2.2em;height:2px;background:var(--red)}
+.bg-dark .kicker{color:var(--pink)}
+.bg-dark .kicker::before{background:var(--pink)}
+h1.title{font-family:var(--serif);font-weight:900;line-height:1.12}
+h2.title{font-family:var(--serif);font-weight:900;line-height:1.15}
+.lead{color:var(--grey);line-height:1.85;font-weight:400}
+.bg-dark .lead{color:rgba(247,244,239,.82)}
+.eyebrow{font-size:clamp(12px,1.2vw,16px);letter-spacing:.12em;color:var(--pink)}
 
-  /* 页码 */
-  #pager {
-    position: fixed;
-    bottom: 18px;
-    right: 24px;
-    font-size: 14px;
-    letter-spacing: .1em;
-    color: rgba(255,255,255,.75);
-    background: rgba(0,0,0,.45);
-    padding: 6px 12px;
-    border-radius: 999px;
-    z-index: 10;
-  }
-  /* 顶部标题 */
-  #brand {
-    position: fixed;
-    top: 18px;
-    left: 24px;
-    font-size: 14px;
-    letter-spacing: .08em;
-    color: rgba(255,255,255,.7);
-    z-index: 10;
-  }
-  /* 左右两侧热区提示箭头 */
-  .nav-arrow {
-    position: fixed;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 48px;
-    height: 48px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: rgba(255,255,255,.6);
-    font-size: 28px;
-    z-index: 10;
-    opacity: 0;
-    transition: opacity .2s;
-    pointer-events: none;
-  }
-  #prev { left: 12px; }
-  #next { right: 12px; }
-  #stage:hover ~ .nav-arrow { opacity: 1; }
-  /* 末页提示 */
-  #endtip {
-    position: fixed;
-    bottom: 18px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 13px;
-    color: rgba(255,255,255,.6);
-    background: rgba(0,0,0,.45);
-    padding: 6px 14px;
-    border-radius: 999px;
-    z-index: 10;
-    display: none;
-  }
+/* 页码与顶栏 */
+#pager{position:fixed;bottom:16px;right:22px;font-size:13px;letter-spacing:.12em;color:rgba(255,255,255,.78);background:rgba(0,0,0,.45);padding:6px 13px;border-radius:999px;z-index:20}
+#brand{position:fixed;top:16px;left:22px;font-size:13px;letter-spacing:.1em;color:rgba(255,255,255,.7);z-index:20}
+#endtip{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);font-size:13px;color:rgba(255,255,255,.65);background:rgba(0,0,0,.45);padding:6px 14px;border-radius:999px;z-index:20;display:none}
+.brand-mark{position:absolute;top:5.2%;right:6.5%;display:flex;align-items:center;gap:.5em;font-size:12px;letter-spacing:.16em;color:inherit;opacity:.55;z-index:5}
+.brand-mark img{height:26px;width:auto}
+
+/* 两栏布局 */
+.cols{display:flex;flex:1;gap:5%;align-items:center}
+.col-text{flex:1.1}
+.col-media{flex:1;display:flex;align-items:center;justify-content:center}
+.col-media img{max-width:100%;max-height:100%;object-fit:contain}
+
+/* 章节封面 */
+.section{background:var(--ink);color:var(--paper)}
+.section .inner{position:absolute;inset:0;padding:5.2% 6.5%;display:flex;flex-direction:column;justify-content:center;z-index:2}
+.section .ch-no{font-family:var(--serif);font-size:clamp(15px,1.5vw,20px);letter-spacing:.3em;color:var(--pink);font-weight:700}
+.section .ch-name{font-family:var(--serif);font-weight:900;font-size:clamp(42px,6.2vw,76px);line-height:1.05;margin:.2em 0 .3em}
+.section .ch-sub{font-size:clamp(15px,1.6vw,20px);color:var(--pink-soft);letter-spacing:.06em}
+.section .rule{width:64px;height:3px;background:var(--red);margin:1.4em 0}
+.section::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 82% 30%,rgba(140,31,40,.22),transparent 55%),linear-gradient(160deg,#161313 0%,#0a0a0a 60%)}
+
+/* 卡片 */
+.cards{display:grid;gap:1.4%}
+.card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,1.8vw,24px);display:flex;flex-direction:column;gap:.5em;box-shadow:0 8px 24px rgba(20,20,20,.06)}
+.card h3{font-family:var(--serif);font-size:clamp(17px,1.9vw,23px);color:var(--red)}
+.card p{color:var(--grey);line-height:1.7;font-size:clamp(13px,1.25vw,16px)}
+.card .tag{display:inline-flex;width:fit-content;font-size:12px;letter-spacing:.14em;color:var(--red);border:1px solid var(--red);border-radius:999px;padding:.25em .8em}
+
+/* 链条步骤 */
+.chain{display:flex;align-items:stretch;gap:0;flex:1}
+.chain .step{flex:1;display:flex;flex-direction:column;align-items:center;gap:.8em;text-align:center;padding:0 1%}
+.chain .step .pic{flex:1;display:flex;align-items:center;justify-content:center}
+.chain .step .pic img{max-width:88%;max-height:100%;object-fit:contain}
+.chain .step .cap{font-size:clamp(13px,1.3vw,16px);font-weight:700}
+.chain .arrow{display:flex;align-items:center;color:var(--red);font-size:clamp(20px,2.4vw,30px);padding:0 .4%}
+
+/* 列表 */
+.checklist{display:flex;flex-direction:column;gap:.9em}
+.checklist li{list-style:none;display:flex;gap:.8em;align-items:flex-start;line-height:1.7}
+.checklist .dot{flex:none;width:18px;height:18px;margin-top:.2em;border:2px solid var(--ink);border-radius:5px}
+.bg-dark .checklist .dot{border-color:var(--paper)}
+
+/* 背景长卷 */
+.bg-scroll{position:absolute;inset:0;background-size:cover;background-position:center}
+.bg-scroll::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,.55),rgba(10,10,10,.35) 40%,rgba(10,10,10,.6))}
+.bg-light-scroll::after{background:linear-gradient(180deg,rgba(247,244,239,.15),rgba(247,244,239,.55))}
+
+/* 转场动画：整页进入近似原 PPT 变体 */
+@keyframes morphIn{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
+@keyframes wipeIn{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+@keyframes splitIn{from{opacity:0;clip-path:inset(0 42% 0 42%)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+@keyframes curlIn{from{opacity:0;transform:perspective(1200px) rotateY(-32deg);transform-origin:left center}to{opacity:1;transform:none}}
+.slide.active.anim-morph{animation:morphIn .9s cubic-bezier(.22,.61,.36,1) both}
+.slide.active.anim-wipe{animation:wipeIn 1s cubic-bezier(.22,.61,.36,1) both}
+.slide.active.anim-split{animation:splitIn 1.2s cubic-bezier(.22,.61,.36,1) both}
+.slide.active.anim-curl{animation:curlIn 1.1s cubic-bezier(.22,.61,.36,1) both}
+
+/* 动画进入：元素逐级上浮 */
+@keyframes riseIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pushIn{from{opacity:0;transform:scale(1.05)}to{opacity:1;transform:none}}
+.slide.active .anim{animation:riseIn .7s cubic-bezier(.22,.61,.36,1) both}
+.slide.active .anim-d{animation:fadeIn .8s ease both}
+.slide.active .anim-p{animation:pushIn .7s cubic-bezier(.22,.61,.36,1) both}
+.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}
 </style>
 </head>
 <body>
-  <div id="stage">
-    <div id="frame">
-      <img class="slide" id="layerA" alt="演示页面">
-      <img class="slide" id="layerB" alt="演示页面">
-    </div>
-  </div>
-  <div id="brand">一头粉发背后的舆论漩涡</div>
-  <div class="nav-arrow" id="prev">‹</div>
-  <div class="nav-arrow" id="next">›</div>
-  <div id="pager">1 / 22</div>
-  <div id="endtip">已到最后一页，点击可回到首页</div>
+<div id="stage"><div id="frame"></div></div>
+<div id="brand">一头粉发背后的舆论漩涡</div>
+<div id="pager">1 / 22</div>
+<div id="endtip">已到最后一页</div>
 
 <script>
-  const TOTAL = 22;
-  const IMG = i => `images/slide-${String(i).padStart(2, '0')}.jpg`;
+const TOTAL = 22;
+const A = n => `assets/asset-${String(n).padStart(2,'0')}.png`;
+const S = n => `assets/scroll-${String(n).padStart(2,'0')}.jpg`;
 
-  // 每页转场：kind 对应原 PPT；dur 为毫秒（morph 变体在网页里用淡入+推近近似）
-  // morph=平滑变体(近似) / wipe=擦除 / split=分割开合 / curl=翻页卷曲
-  const TRANS = {
-    1:  { kind: "morph",  dur: 1000 },
-    2:  { kind: "morph",  dur: 2000 },
-    3:  { kind: "morph",  dur: 2000 },
-    4:  { kind: "morph",  dur: 2000 },
-    5:  { kind: "morph",  dur: 2000 },
-    6:  { kind: "morph",  dur: 2000 },
-    7:  { kind: "morph",  dur: 2000 },
-    8:  { kind: "morph",  dur: 2000 },
-    9:  { kind: "morph",  dur: 2000 },
-    10: { kind: "morph",  dur: 2000 },
-    11: { kind: "morph",  dur: 2000 },
-    12: { kind: "morph",  dur: 2000 },
-    13: { kind: "wipe",   dur: 1000 },
-    14: { kind: "morph",  dur: 2000 },
-    15: { kind: "morph",  dur: 2000 },
-    16: { kind: "split",   dur: 1500 },
-    17: { kind: "morph",  dur: 3000 },
-    18: { kind: "morph",  dur: 2000 },
-    19: { kind: "morph",  dur: 2000 },
-    20: { kind: "morph",  dur: 2000 },
-    21: { kind: "curl",    dur: 1250 },
-    22: { kind: "morph",  dur: 2000 }
-  };
+/* ============ 22 页 HTML ============ */
+const PAGES = [
+/* P1 封面 · 雨窗暗底 */
+`<section class="slide bg-dark">
+  <div class="bg-scroll" style="background-image:url('${S(25)}')"></div>
+  <div class="slide-inner" style="justify-content:center">
+    <div style="position:absolute;right:7%;bottom:0;height:82%" class="anim-p">
+      <img src="${A(1)}" alt="粉发女孩背影" style="height:100%;object-fit:contain;filter:drop-shadow(0 10px 30px rgba(0,0,0,.5))">
+    </div>
+    <div style="max-width:56%">
+      <p class="eyebrow anim d1" style="margin-bottom:1.2em">新闻传播视角复盘 · 2022 郑灵华事件</p>
+      <h1 class="title anim d2" style="font-size:clamp(38px,5.4vw,64px);color:#fff">一头粉发背后的<br>舆论漩涡</h1>
+      <p class="lead anim d3" style="margin-top:1.4em;max-width:90%">一张毕业照引发的网络暴力“案中案”</p>
+    </div>
+  </div>
+</section>`,
 
-  let cur = 1;
-  let activeLayer = "A";
-  const layerA = document.getElementById('layerA');
-  const layerB = document.getElementById('layerB');
-  const pager = document.getElementById('pager');
-  const endtip = document.getElementById('endtip');
+/* P2 目录 */
+`<section class="slide section">
+  <div class="slide-inner">
+    <div style="display:flex;align-items:baseline;gap:1.2em;margin-bottom:2.4em">
+      <h2 class="title" style="font-size:clamp(28px,3.4vw,42px)">目录</h2>
+      <span class="eyebrow">CONTENTS</span>
+    </div>
+    <div style="display:flex;flex:1;gap:5%">
+      <div style="flex:1.3;display:flex;flex-direction:column;justify-content:center;gap:1.5em">
+        ${[
+          ["01","序幕","一张被误读的照片"],
+          ["02","背景","流量场上的发声环境"],
+          ["03","高潮","标签如何滚成风暴"],
+          ["04","余波","自救、反转与悼念"],
+          ["05","终章","归因与媒介反思"],
+        ].map((n,i)=>`
+        <div class="anim d${i+1}" style="display:flex;align-items:baseline;gap:1.1em;border-bottom:1px solid rgba(247,244,239,.16);padding-bottom:1em">
+          <span style="font-family:var(--serif);font-weight:900;color:var(--pink);font-size:clamp(18px,2vw,26px)">${n[0]}</span>
+          <span style="font-family:var(--serif);font-weight:700;font-size:clamp(17px,1.9vw,23px)">${n[1]}</span>
+          <span style="color:rgba(247,244,239,.6);font-size:clamp(13px,1.3vw,16px)">${n[2]}</span>
+        </div>`).join("")}
+      </div>
+      <div style="flex:1;display:flex;align-items:center;justify-content:center;position:relative">
+        <img src="${A(15)}" alt="毕业照通知书线稿" class="anim-p" style="max-height:74%;object-fit:contain;opacity:.92">
+        <img src="${A(14)}" alt="喜鹊角标" style="position:absolute;right:6%;top:8%;height:52px;object-fit:contain">
+      </div>
+    </div>
+  </div>
+</section>`,
 
-  // 预加载全部图片
-  for (let i = 1; i <= TOTAL; i++) {
-    const pre = new Image();
-    pre.src = IMG(i);
-  }
+/* P3 章节封面 · 序幕 */
+`<section class="slide section">
+  <div class="inner">
+    <p class="ch-no anim d1">第一章</p>
+    <h2 class="ch-name anim d2">序幕</h2>
+    <div class="rule anim d3"></div>
+    <p class="ch-sub anim d3">一张被误读的照片</p>
+  </div>
+  <div style="position:absolute;right:6%;bottom:0;height:78%" class="anim-p">
+    <img src="${A(6)}" alt="病房祖孙侧影" style="height:100%;object-fit:contain;opacity:.95">
+  </div>
+</section>`,
 
-  function showPage(index, animate) {
-    const nextLayer = activeLayer === "A" ? layerB : layerA;
-    const prevLayer = activeLayer === "A" ? layerA : layerB;
-    const t = TRANS[index] || { kind: "morph", dur: 1600 };
+/* P4 最初的框架 */
+`<section class="slide">
+  <div class="slide-inner">
+    <div class="cols">
+      <div class="col-text">
+        <p class="kicker anim d1">框架 · Frame</p>
+        <h2 class="title anim d2" style="font-size:clamp(28px,3.2vw,40px);margin:.5em 0 .8em">最初的框架</h2>
+        <p class="lead anim d3" style="font-size:clamp(15px,1.5vw,18px)">2022 年 7 月 13 日，她拿着硕士录取通知书到病房，把喜讯念给病床上的爷爷听。</p>
+        <p class="lead anim d4" style="font-size:clamp(15px,1.5vw,18px);margin-top:.8em">拍下合影留念。在最初的框架里，这是亲情，也是努力换来的结果。</p>
+      </div>
+      <div class="col-media anim-p">
+        <img src="${A(6)}" alt="病房祖孙侧影">
+      </div>
+    </div>
+  </div>
+</section>`,
 
-    // 清理上一帧动画类
-    [layerA, layerB].forEach(l => {
-      l.className = "slide";
-      l.style.animation = "none";
-    });
+/* P5 语境被裁切 */
+`<section class="slide">
+  <div class="slide-inner">
+    <p class="kicker anim d1">框架剥离 · 刻板印象启动</p>
+    <h2 class="title anim d2" style="font-size:clamp(26px,3vw,38px);margin:.4em 0 1.2em">语境被裁切</h2>
+    <div style="display:flex;flex:1;gap:4%;align-items:stretch">
+      <div class="card anim d3" style="flex:1.1;background:var(--paper-2)">
+        <div class="pic" style="flex:1;display:flex;align-items:center;justify-content:center"><img src="${A(6)}" alt="完整场景" style="max-height:100%;object-fit:contain"></div>
+        <p style="color:var(--ink);font-weight:700">完整场景：病房、爷爷、通知书</p>
+      </div>
+      <div class="card anim d4" style="flex:.9;background:var(--red);color:#fff;border-color:var(--red)">
+        <div class="pic" style="flex:1;display:flex;align-items:center;justify-content:center"><img src="${A(1)}" alt="裁切后只剩粉发" style="max-height:88%;object-fit:contain"></div>
+        <p style="color:#fff;font-weight:700">裁切画面：只剩粉发与年轻女性</p>
+      </div>
+    </div>
+    <p class="lead anim d4" style="margin-top:1.2em;font-size:clamp(14px,1.4vw,17px)">语境消失之后，意义被重新改写。</p>
+  </div>
+</section>`,
 
-    nextLayer.src = IMG(index);
-    nextLayer.style.setProperty("--dur", (t.dur / 1000) + "s");
+/* P6 章节封面 · 背景 */
+`<section class="slide bg-dark">
+  <div class="bg-scroll" style="background-image:url('${S(26)}')"></div>
+  <div class="slide-inner" style="justify-content:center">
+    <p class="ch-no anim d1" style="color:var(--pink)">第二章</p>
+    <h2 class="ch-name anim d2" style="color:#fff">背景</h2>
+    <div class="rule anim d3"></div>
+    <p class="ch-sub anim d3">流量场上的发声环境</p>
+  </div>
+</section>`,
+/* P7 议程设置 · 信息流语境 */
+`<section class="slide bg-dark">
+  <div class="bg-scroll" style="background-image:url('${S(27)}')"></div>
+  <div class="slide-inner">
+    <div style="max-width:52%;background:rgba(20,20,20,.62);backdrop-filter:blur(2px);border-radius:16px;padding:clamp(18px,2.4vw,32px)">
+      <p class="kicker anim d1">议程设置 · 信息流语境</p>
+      <h2 class="title anim d2" style="font-size:clamp(24px,2.8vw,36px);color:#fff;margin:.5em 0 .7em">被看见，不等于被理解</h2>
+      <p class="lead anim d3" style="font-size:clamp(14px,1.4vw,17px)">照片脱离熟人语境，进入由算法排序的公共信息流。</p>
+      <p class="lead anim d4" style="font-size:clamp(14px,1.4vw,17px);margin-top:.7em">曝光带来可见性，却不带来理解；陌生读者带着各自的预设阅读它。</p>
+    </div>
+  </div>
+</section>`,
 
-    if (animate) {
-      // 强制回流后再加动画类，确保动画重新触发
-      void nextLayer.offsetWidth;
-      nextLayer.className = `slide active anim-${t.kind}`;
-      prevLayer.className = "slide";
-    } else {
-      nextLayer.className = "slide active";
-      prevLayer.className = "slide";
-    }
+/* P8 二次框架 · 盗图与二次包装 */
+`<section class="slide">
+  <div class="slide-inner">
+    <div class="cols">
+      <div class="col-media anim-p">
+        <img src="${A(20)}" alt="相册卡片手影">
+      </div>
+      <div class="col-text">
+        <p class="kicker anim d1">二次框架</p>
+        <h2 class="title anim d2" style="font-size:clamp(24px,2.8vw,36px);margin:.5em 0 .8em">盗图与二次包装</h2>
+        <p class="lead anim d3" style="font-size:clamp(15px,1.5vw,18px)">照片被营销号盗用，重新包装成卖课、猎奇内容。</p>
+        <p class="lead anim d4" style="font-size:clamp(15px,1.5vw,18px);margin-top:.8em">它脱离原作者与原语境，进入另一套话语链条。</p>
+      </div>
+    </div>
+  </div>
+</section>`,
 
-    activeLayer = nextLayer === layerA ? "A" : "B";
-    cur = index;
-    pager.textContent = `${cur} / ${TOTAL}`;
-    endtip.style.display = cur === TOTAL ? 'block' : 'none';
-  }
+/* P9 去个性化 · 匿名与去抑制 */
+`<section class="slide bg-dark">
+  <div class="bg-scroll" style="background-image:url('${S(26)}');opacity:.5"></div>
+  <div class="slide-inner">
+    <div class="cols">
+      <div class="col-text">
+        <p class="kicker anim d1">去个性化 · 网络去抑制</p>
+        <h2 class="title anim d2" style="font-size:clamp(26px,3vw,38px);color:#fff;margin:.5em 0 .8em">匿名与去个性化</h2>
+        <p class="lead anim d3" style="font-size:clamp(15px,1.5vw,18px)">评论者面目模糊，藏在头像之后。</p>
+        <p class="lead anim d4" style="font-size:clamp(15px,1.5vw,18px);margin-top:.8em">随意贴出的标签，被当作无需负责的表达。</p>
+      </div>
+      <div class="col-media anim-p">
+        <img src="${A(13)}" alt="单枚匿名头像" style="max-height:70%">
+      </div>
+    </div>
+  </div>
+</section>`,
 
-  function next() { if (cur < TOTAL) showPage(cur + 1, true); }
-  function prev() { if (cur > 1) showPage(cur - 1, true); }
+/* P10 章节封面 · 高潮 */
+`<section class="slide bg-dark">
+  <div class="bg-scroll" style="background-image:url('${S(28)}')"></div>
+  <div class="slide-inner" style="justify-content:center">
+    <p class="ch-no anim d1" style="color:var(--pink)">第三章</p>
+    <h2 class="ch-name anim d2" style="color:#fff">高潮</h2>
+    <div class="rule anim d3"></div>
+    <p class="ch-sub anim d3">标签如何滚成风暴</p>
+  </div>
+</section>`,
 
-  // 点击：左半屏上一页，右半屏下一页
-  document.getElementById('stage').addEventListener('click', (e) => {
-    const x = e.clientX / window.innerWidth;
-    if (x < 0.35) prev(); else next();
+/* P11 标签贴附 */
+`<section class="slide">
+  <div class="slide-inner">
+    <div class="cols">
+      <div class="col-text">
+        <p class="kicker anim d1">标签化 · 首因效应</p>
+        <h2 class="title anim d2" style="font-size:clamp(26px,3vw,38px);margin:.5em 0 .8em">标签贴附</h2>
+        <p class="lead anim d3" style="font-size:clamp(15px,1.5vw,18px)">攻击先于事实贴到当事人身上。</p>
+        <p class="lead anim d4" style="font-size:clamp(15px,1.5vw,18px);margin-top:.8em">标签一旦贴上，解释空间被压缩，人被简化成一个词。</p>
+      </div>
+      <div class="col-media anim-p">
+        <img src="${A(37)}" alt="空白标签牌图钉" style="max-height:78%">
+      </div>
+    </div>
+  </div>
+</section>`,
+
+/* P12 污名化链条 */
+`<section class="slide">
+  <div class="slide-inner">
+    <p class="kicker anim d1">刻板印象的道德推断</p>
+    <h2 class="title anim d2" style="font-size:clamp(26px,3vw,38px);margin:.3em 0 .4em">污名化链条</h2>
+    <p class="lead anim d3" style="font-size:clamp(13px,1.3vw,16px);margin-bottom:1.2em">外在特征 → 生活方式想象 → 道德判断 → 谣言定型</p>
+    <div class="chain">
+      <div class="step anim d1"><div class="pic"><img src="${A(41)}" alt="发丝"></div><div class="cap">外在特征：粉发</div></div>
+      <div class="arrow">→</div>
+      <div class="step anim d2"><div class="pic"><img src="${A(42)}" alt="问号气泡"></div><div class="cap">生活方式想象</div></div>
+      <div class="arrow">→</div>
+      <div class="step anim d3"><div class="pic"><img src="${A(43)}" alt="涂黑人形"></div><div class="cap">身份道德判断</div></div>
+      <div class="arrow">→</div>
+      <div class="step anim d4"><div class="pic"><img src="${A(40)}" alt="锁链碎片"></div><div class="cap">谣言定型</div></div>
+    </div>
+  </div>
+</section>`,
+/* P13 谣言扩散长卷 */
+`<section class="slide bg-dark">
+  <div class="bg-scroll" style="background-image:url('${S(29)}')"></div>
+  <div class="slide-inner" style="justify-content:flex-end">
+    <div style="max-width:50%;background:rgba(20,20,20,.55);border-radius:16px;padding:clamp(16px,2.2vw,28px)">
+      <p class="kicker anim d1">谣言传播网络 · 情绪传染</p>
+      <h2 class="title anim d2" style="font-size:clamp(22px,2.6vw,32px);color:#fff;margin:.5em 0 .6em">谣言扩散长卷</h2>
+      <p class="lead anim d3" style="font-size:clamp(13px,1.3vw,16px)">谣言从单个节点跳出，连成扩散网络；评论气泡成片生长，越往边缘越密、越黑。</p>
+    </div>
+  </div>
+</section>`,
+
+/* P14 群体极化与沉默的螺旋 */
+`<section class="slide bg-dark">
+  <div class="bg-scroll" style="background-image:url('${S(28)}');opacity:.45"></div>
+  <div class="slide-inner">
+    <div class="cols">
+      <div class="col-media anim-p">
+        <img src="${A(11)}" alt="头像浪潮群像" style="max-height:78%">
+      </div>
+      <div class="col-text">
+        <p class="kicker anim d1">群体极化 · 沉默的螺旋</p>
+        <h2 class="title anim d2" style="font-size:clamp(24px,2.8vw,36px);color:#fff;margin:.5em 0 .8em">群体极化与沉默的螺旋</h2>
+        <p class="lead anim d3" style="font-size:clamp(15px,1.5vw,18px)">攻击声浪占据前排，不同意见选择沉默；越沉默，可见区剩下的声音越极端。</p>
+      </div>
+    </div>
+  </div>
+</section>`,
+
+/* P15 规模卡片 */
+`<section class="slide">
+  <img src="${A(34)}" alt="" style="position:absolute;right:5%;bottom:4%;height:150px;object-fit:contain;opacity:.5;pointer-events:none">
+  <div class="slide-inner">
+    <p class="kicker anim d1">传播规模量化 · 只做定性概括</p>
+    <h2 class="title anim d2" style="font-size:clamp(26px,3vw,38px);margin:.3em 0 1em">规模卡片</h2>
+    <div class="cards" style="grid-template-columns:repeat(2,1fr);flex:1">
+      ${[
+        ["扩散规模","跨平台二次传播，评论与转发形成大规模声浪"],
+        ["持续时长","风波从 2022 年 7 月延续到次年 1 月，前后约半年"],
+        ["涉及平台","小红书、抖音、百家号、微博等多平台交织"],
+        ["维权动作","截屏录屏固证、公证取证、律师声明、报警、起诉准备"],
+      ].map((c,i)=>`
+      <div class="card anim d${i+1}">
+        <span class="tag">${c[0]}</span>
+        <p>${c[1]}</p>
+      </div>`).join("")}
+    </div>
+  </div>
+</section>`,
+
+/* P16 章节封面 · 余波 */
+`<section class="slide section">
+  <div class="inner">
+    <p class="ch-no anim d1">第四章</p>
+    <h2 class="ch-name anim d2">余波</h2>
+    <div class="rule anim d3"></div>
+    <p class="ch-sub anim d3">自救、反转与悼念</p>
+  </div>
+  <div style="position:absolute;right:7%;bottom:0;height:74%" class="anim-p">
+    <img src="${A(9)}" alt="栅栏抱膝独坐" style="height:100%;object-fit:contain;opacity:.95">
+  </div>
+</section>`,
+
+/* P17 自救、维权与代价 */
+`<section class="slide">
+  <div class="slide-inner">
+    <div class="cols">
+      <div class="col-text">
+        <p class="kicker anim d1">个体维权路径与举证困境 · 心理创伤的长期后果</p>
+        <h2 class="title anim d2" style="font-size:clamp(24px,2.8vw,36px);margin:.5em 0 .8em">自救、维权与代价</h2>
+        <p class="lead anim d3" style="font-size:clamp(14px,1.4vw,17px)">她截屏录屏留存证据，委托律师发声明、推进追责。</p>
+        <p class="lead anim d4" style="font-size:clamp(14px,1.4vw,17px);margin-top:.7em">反复解释未能阻止伤害；抑郁复发，中止学业就医。</p>
+        <p class="lead anim d4" style="font-size:clamp(13px,1.3vw,16px);margin-top:.7em;color:var(--grey);font-style:italic">本页克制表述：不呈现方式，不摘录私人文字。</p>
+      </div>
+      <div class="col-media anim-p">
+        <img src="${A(21)}" alt="维权卷宗静物" style="max-height:80%">
+      </div>
+    </div>
+  </div>
+</section>`,
+
+/* P18 反转与悼念 */
+`<section class="slide bg-dark">
+  <div class="bg-scroll" style="background-image:url('${S(30)}')"></div>
+  <div class="slide-inner">
+    <div class="cols">
+      <div class="col-text">
+        <p class="kicker anim d1">共情传播 · 支持性网络</p>
+        <h2 class="title anim d2" style="font-size:clamp(26px,3vw,38px);color:#fff;margin:.5em 0 .8em">反转与悼念</h2>
+        <p class="lead anim d3" style="font-size:clamp(15px,1.5vw,18px)">事后，粉色风暴响起悼念与支持。</p>
+        <p class="lead anim d4" style="font-size:clamp(15px,1.5vw,18px);margin-top:.8em">人们重新看见：她首先是一个真切的人，而不是一个标签。</p>
+      </div>
+      <div class="col-media anim-p">
+        <img src="${A(35)}" alt="粉色花束" style="max-height:76%">
+      </div>
+    </div>
+  </div>
+</section>`,
+/* P19 章节封面 · 终章 */
+`<section class="slide section">
+  <div class="inner">
+    <p class="ch-no anim d1">第五章</p>
+    <h2 class="ch-name anim d2">终章</h2>
+    <div class="rule anim d3"></div>
+    <p class="ch-sub anim d3">归因与媒介反思</p>
+  </div>
+  <div style="position:absolute;right:7%;bottom:0;height:76%" class="anim-p">
+    <img src="${A(5)}" alt="黑发女孩侧影" style="height:100%;object-fit:contain;opacity:.95">
+  </div>
+</section>`,
+
+/* P20 三层归因对照 */
+`<section class="slide">
+  <div class="slide-inner">
+    <p class="kicker anim d1">多层责任模型：伤害不是单一凶手</p>
+    <h2 class="title anim d2" style="font-size:clamp(26px,3vw,38px);margin:.3em 0 1em">三层归因对照</h2>
+    <div class="cards" style="grid-template-columns:repeat(3,1fr);flex:1">
+      ${[
+        ["个体层","匿名言论的边界感缺失，随口标签也是参与伤害",13],
+        ["群体层","从众与极化让温和声音沉默，偏见在回声室里加固",2],
+        ["平台层","推荐机制放大情绪冲突，举报、举证、纠错滞后于扩散速度",23],
+      ].map((c,i)=>`
+      <div class="card anim d${i+1}">
+        <div style="flex:1;display:flex;align-items:center;justify-content:center"><img src="${A(c[2])}" alt="${c[0]}" style="max-height:60%;object-fit:contain"></div>
+        <h3>${c[0]}</h3>
+        <p>${c[1]}</p>
+      </div>`).join("")}
+    </div>
+  </div>
+</section>`,
+
+/* P21 媒介反思清单 */
+`<section class="slide">
+  <div class="slide-inner">
+    <div class="cols">
+      <div class="col-text">
+        <p class="kicker anim d1">媒介素养 · 旁观者责任 · 平台治理 · 法律规制</p>
+        <h2 class="title anim d2" style="font-size:clamp(24px,2.8vw,36px);margin:.5em 0 1em">我们能做的五件事</h2>
+        <ul class="checklist">
+          ${[
+            "不把标签当事实转发",
+            "情绪先行时先停一停，核对信源",
+            "见到围攻留存证据、平台举报",
+            "给被围攻者一句具体的支持",
+            "区分“讨论观点”与“攻击个人”",
+          ].map((t,i)=>`
+          <li class="anim d${i+1}"><span class="dot"></span><span style="font-size:clamp(14px,1.4vw,17px);line-height:1.6">${t}</span></li>`).join("")}
+        </ul>
+      </div>
+      <div class="col-media anim-p">
+        <img src="${A(22)}" alt="三枚徽章" style="max-height:64%">
+      </div>
+    </div>
+  </div>
+</section>`,
+
+/* P22 收尾金句 */
+`<section class="slide bg-dark">
+  <div class="bg-scroll" style="background-image:linear-gradient(120deg,var(--ink) 55%,var(--red-deep) 55%)"></div>
+  <div class="slide-inner" style="justify-content:center;align-items:flex-start">
+    <img src="${A(36)}" alt="粉色光点散点" class="anim-d" style="position:absolute;right:8%;top:14%;height:120px;opacity:.8">
+    <h2 class="title anim d2" style="font-size:clamp(26px,3.4vw,44px);color:#fff;max-width:62%;line-height:1.5">记住她是一个真切的人，<br>而不是一个标签。</h2>
+    <p class="eyebrow anim d3" style="margin-top:1.6em">一头粉发背后的舆论漩涡 · 完</p>
+  </div>
+</section>`,
+];
+
+const frame = document.getElementById('frame');
+const pager = document.getElementById('pager');
+const endtip = document.getElementById('endtip');
+let cur = 1;
+
+PAGES.forEach(html=>{
+  const wrap = document.createElement('div');
+  wrap.innerHTML = html.trim();
+  frame.appendChild(wrap.firstElementChild);
+});
+const slides = Array.from(frame.children);
+
+const TRANS = [
+  'morph','morph','morph','morph','morph','morph','morph','morph','morph',
+  'morph','morph','morph','wipe','morph','morph','split','morph','morph',
+  'morph','morph','curl','morph'
+];
+
+function render(){
+  slides.forEach((s,i)=>{
+    s.classList.remove('active','anim-morph','anim-wipe','anim-split','anim-curl');
+    s.style.zIndex = i===cur?2:1;
   });
+  const el = slides[cur-1];
+  el.classList.add('active');
+  el.classList.add('anim-'+TRANS[cur-1]);
+  pager.textContent = cur+' / '+TOTAL;
+  endtip.style.display = (cur===TOTAL)?'block':'none';
+}
 
-  // 键盘
-  document.addEventListener('keydown', (e) => {
-    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); next(); }
-    if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); prev(); }
-    if (e.key === 'Home') { showPage(1, false); }
-    if (e.key === 'End') { showPage(TOTAL, false); }
-  });
+function go(n){
+  if(n<1||n>TOTAL||n===cur) return;
+  cur = n; render();
+}
 
-  // 触屏滑动
-  let tx = 0;
-  document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, {passive: true});
-  document.addEventListener('touchend', e => {
-    const dx = e.changedTouches[0].clientX - tx;
-    if (dx < -50) next();
-    if (dx > 50) prev();
-  }, {passive: true});
+frame.addEventListener('click',e=>{
+  const x = e.clientX - frame.getBoundingClientRect().left;
+  if(x < frame.clientWidth*0.35) go(cur-1); else go(cur+1);
+});
 
-  showPage(1, false);
+document.addEventListener('keydown',e=>{
+  if(['ArrowRight','ArrowDown','PageDown'].includes(e.key)){e.preventDefault();go(cur+1)}
+  else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}
+  else if(e.key==='Home'){go(1)}
+  else if(e.key==='End'){go(TOTAL)}
+});
+
+let sx=0;
+document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-sx;
+  if(dx<-50) go(cur+1); else if(dx>50) go(cur-1);
+},{passive:true});
+
+render();
 </script>
 </body>
 </html>
