@@ -1,0 +1,122 @@
+.tour-icon::before {
+  width: 12px;
+  height: 12px;
+  border: 1px solid;
+  border-radius: 50%;
+}
+.tour-icon::after {
+  width: 4px;
+  height: 7px;
+  background: currentColor;
+  clip-path: polygon(50% 0,100% 100%,50% 77%,0 100%);
+  transform: rotate(36deg);
+}
+.tour-dock {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: calc(var(--bottom) + 65px);
+  transform: translateX(-50%);
+  width: min(340px, calc(100% - 24px));
+  pointer-events: none;
+}
+#stage[data-location=inside] .tour-dock { bottom: calc(var(--bottom) + 106px); }
+#stage:is([data-tour=trail],[data-tour=door],[data-tour=desk],[data-tour=computer],[data-tour=camera]) .tour-dock {
+  top: calc(max(26px, env(safe-area-inset-top)) + 44px);
+  bottom: auto;
+}
+.tour-card {
+  padding: 10px 12px;
+  border: 1px solid #e5cf936b;
+  border-radius: 12px;
+  background: #202e28f5;
+  color: #f8f0d6;
+  box-shadow: 0 8px 25px #101c1960;
+  font: 13px/1.45 system-ui, sans-serif;
+}
+.tour-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tour-head strong { color: #f3da98; font-size: 12px; }
+.tour-card p { margin: 4px 0 0; }
+.tour-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.tour-actions button, .tour-stop {
+  min-height: 34px;
+  padding: 3px 9px;
+  border: 1px solid #ead3a066;
+  border-radius: 6px;
+  background: #38483c;
+  pointer-events: auto;
+}
+.tour-actions #tour-primary { background: #f0dfa9; color: #27332a; font-weight: 650; }
+.tour-actions button:hover, .tour-stop:hover { filter: brightness(1.14); }
+.tour-stop { min-height: 28px; font-size: 11px; }
+#stage[data-tour=finish] .tour-card {
+  padding: 13px 15px;
+  color: #342d26;
+  background: linear-gradient(135deg, #fff7e4, #eedcb7);
+  border-color: #d8bb81;
+  box-shadow: 0 9px 30px #140c0666;
+}
+#stage[data-tour=finish] .tour-head strong { color: #795433; }
+#stage[data-tour=finish] .tour-card p { margin-top: 7px; font-size: 15px; }
+#stage[data-tour=finish] .tour-card button { color: #4e3928; border-color: #94765483; background: #fff7e5; }
+#stage[data-tour=finish] .tour-card #tour-primary { color: #fff6df; background: #5a4735; }
+#stage[data-tour=finish] .tour-card button:focus-visible { outline-color: #795433; }
+#stage[data-tour=season]:not([data-tour-moving]) .seasons .tool,
+#stage[data-tour=desk]:not([data-tour-moving]) [data-studio-pose=desk],
+#tour-panel-dock[data-cue=desktop] ~ #work-body .projects-icon,
+#tour-panel-dock[data-cue=album-choice] ~ #work-body .album-choice,
+#tour-panel-dock[data-cue=album] ~ #work-body .carousel-next {
+  outline: 2px solid #f2d085;
+  outline-offset: -2px;
+}
+.tour-point {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  transform: translate(var(--x),var(--y)) translate(-50%,-50%);
+}
+.tour-point::before {
+  content: '';
+  width: 17px;
+  height: 17px;
+  border: 1px solid #fff2c1;
+  border-radius: 50%;
+  background: #dcb97651;
+  box-shadow: 0 0 0 3px #2130289c, 0 0 14px #ffeeab;
+}
+#stage[data-tour-point][data-tour=trail] #walk, #stage[data-tour-point][data-tour=door] #enter { display: none; }
+#stage[data-tour=desk]:not([data-tour-moving]) .tour-point { width: auto; }
+#stage[data-tour=desk] .tour-point:not(:empty) {
+  padding: 0 12px;
+  background: #26332a;
+  border: 1px solid #f2d085;
+  border-radius: 20px;
+  font-size: 12px;
+}
+#stage[data-tour=desk] .tour-point::before { display: none; }
+#tour-panel-dock:not(:empty) { flex: none; padding: 7px 12px 0; }
+#tour-panel-dock .tour-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; padding: 6px 9px; box-shadow: none; }
+#tour-panel-dock .tour-head { display: contents; }
+#tour-panel-dock .tour-card p { margin: 0; flex: 1; }
+#tour-panel-dock .tour-stop { order: 1; }
+
+@media(max-width: 700px) {
+  .tools { grid-template-columns: repeat(5, minmax(0,1fr)); }
+  .tools .tool { gap: 3px; }
+  .tour-dock { bottom: calc(var(--bottom) + 101px); }
+  #stage[data-location=inside] .tour-dock { bottom: calc(var(--bottom) + 157px); }
+  #stage[data-location=inside][data-tour=finish] .tour-dock { bottom: calc(var(--bottom) + 184px); }
+  #stage:is([data-tour=trail],[data-tour=door],[data-tour=desk],[data-tour=computer],[data-tour=camera]) .tour-dock {
+    top: calc(max(15px, env(safe-area-inset-top)) + 42px);
+  }
+  .tour-stop, .tour-actions button { min-height: 40px; }
+}

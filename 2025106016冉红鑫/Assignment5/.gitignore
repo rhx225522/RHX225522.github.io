@@ -1,0 +1,10 @@
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# 本地构建/临时
+node_modules/
+.tmp/
+*.zip

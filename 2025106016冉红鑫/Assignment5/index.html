@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#182823">
+  <meta name="description" content="从雪峰鸟瞰到阿尔卑斯山间的木屋，沿着小径探索四季。">
+  <title>雪线之下 · 山间四季</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="tour.css">
+  <script defer src="vendor/three.js"></script>
+  <script defer src="src/world.js"></script>
+  <script defer src="src/cabin.js"></script>
+  <script defer src="src/landmarks.js"></script>
+  <script defer src="src/companion.js"></script>
+  <script defer src="studio-assets/albums.js"></script>
+  <script defer src="studio-assets/textures.js"></script>
+  <script defer src="studio-assets/story/count.js"></script>
+  <script defer src="src/studio-data.js"></script>
+  <script defer src="src/studio-room.js"></script>
+  <script defer src="src/studio-snake.js"></script>
+  <script defer src="src/studio-panel.js"></script>
+  <script defer src="src/camera.js"></script>
+  <script defer src="src/tour.js"></script>
+  <script defer src="src/night-sky.js"></script>
+  <script defer src="src/main.js"></script>
+</head>
+<body>
+  <main id="stage" data-season="summer" data-light="day" data-view="aerial" data-location="outside" aria-label="山间四季三维场景" aria-busy="true">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="viewport" id="viewport" tabindex="0" aria-label="山谷。方向键转动视角，加减键在鸟瞰时缩放、在近景时前后移动，回车沿小径前往木屋或通过门槛。"></div>
+    <div class="view-fade" id="view-fade" aria-hidden="true"></div>
+    <div class="shade chrome" aria-hidden="true"></div>
+    <header class="masthead chrome">
+      <a class="brand" aria-label="山间四季，回到鸟瞰" href="#stage" id="brand"><span class="brand-mark" aria-hidden="true"><i></i><b></b></span><span>ALPINE SEASONS</span></a>
+      <span class="view-tag"><i></i><span id="view-label">山谷鸟瞰</span></span>
+    </header>
+    <section class="hero chrome" aria-label="作品名称">
+      <h1>BELOW THE<br>SNOWLINE</h1>
+      <p>One cabin, four seasons in the Alps.</p>
+    </section>
+    <div id="trail-lights" class="chrome" aria-hidden="true"></div>
+    <button id="walk" type="button" class="scene-action chrome" hidden><i aria-hidden="true"></i>沿小径走到木屋</button>
+    <button id="enter" type="button" class="scene-action chrome" hidden><i aria-hidden="true"></i>进入小屋</button>
+    <button id="exit" type="button" class="scene-action chrome" hidden><i aria-hidden="true"></i>返回室外</button>
+    <div id="studio-points" class="chrome" hidden></div>
+    <button id="studio-target" type="button" class="studio-target chrome" hidden></button>
+    <button id="tour-point" type="button" class="tour-point chrome" hidden></button>
+    <div class="footer-shade chrome" aria-hidden="true"></div>
+    <p class="field-note chrome"><strong id="season-title">夏季</strong><span id="season-note" aria-live="polite">牧草正盛，野花沿着小径开放。</span></p>
+    <div class="toolbar chrome" role="group" aria-label="山谷工具栏">
+      <div class="seasons" role="group" aria-label="切换季节">
+        <button class="tool season" data-season="spring" type="button" aria-pressed="false"><i class="ico seed" aria-hidden="true"></i><span>春季</span></button>
+        <button class="tool season" data-season="summer" type="button" aria-pressed="true"><i class="ico sun" aria-hidden="true">☀</i><span>夏季</span></button>
+        <button class="tool season" data-season="autumn" type="button" aria-pressed="false"><i class="ico leaf" aria-hidden="true"></i><span>秋季</span></button>
+        <button class="tool season" data-season="winter" type="button" aria-pressed="false"><i class="ico snow" aria-hidden="true">✳</i><span>冬季</span></button>
+      </div>
+      <div class="daylight-switch" role="group" aria-label="昼夜切换">
+        <button class="tool" type="button" data-light="day" aria-pressed="true">白天</button>
+        <button class="tool" type="button" data-light="night" aria-pressed="false">夜晚</button>
+      </div>
+      <div class="tools">
+        <button class="tool" id="views" type="button" aria-expanded="false" aria-controls="view-panel"><i class="ico angles" aria-hidden="true"></i><span>机位</span></button>
+        <button class="tool" id="photo" type="button"><i class="ico camera-icon" aria-hidden="true"></i><span>拍照</span></button>
+        <button class="tool" id="reset" type="button"><i class="ico back" aria-hidden="true">↶</i><span>回到鸟瞰</span></button>
+        <button class="tool" id="quiet" type="button" aria-pressed="false"><i class="ico corners" aria-hidden="true"></i><span>纯享</span></button>
+        <button class="tool" id="tour" type="button" aria-expanded="false" aria-controls="tour-card"><i class="ico tour-icon" aria-hidden="true"></i><span>导览</span></button>
+      </div>
+    </div>
+    <section id="studio-bar" class="studio-bar chrome" aria-label="室内工作室" hidden>
+      <div id="studio-nav" class="studio-nav" aria-label="室内站位"></div>
+      <label class="studio-style"><span>室内风格</span><select id="studio-style" aria-label="室内风格"><option value="cream">浅木奶油</option><option value="vintage">暖木复古</option><option value="blue">灰蓝绘本</option></select></label>
+    </section>
+    <div id="tour-dock" class="tour-dock chrome" hidden>
+      <section id="tour-card" class="tour-card" aria-label="场景导览">
+        <div class="tour-head">
+          <strong id="tour-progress">初次到访</strong>
+          <button id="tour-stop" class="tour-stop" type="button" hidden>退出导览</button>
+        </div>
+        <p id="tour-instruction" aria-live="polite"></p>
+        <div id="tour-actions" class="tour-actions">
+          <button id="tour-primary" type="button"></button>
+          <button id="tour-secondary" type="button"></button>
+        </div>
+      </section>
+    </div>
+    <section id="view-panel" class="view-panel chrome" aria-labelledby="view-heading" hidden>
+      <div class="panel-head"><h2 id="view-heading">机位选择</h2><button id="close-views" class="tool close" type="button" aria-label="关闭机位选择">×</button></div>
+      <div class="view-grid">
+        <button type="button" class="preset" data-view="aerial" aria-pressed="true"><i class="ico aerial" aria-hidden="true"></i><strong>山谷鸟瞰</strong><span>草坡、牧屋与雪峰</span></button>
+        <button type="button" class="preset" data-view="meadow" aria-pressed="false"><i class="ico seed" aria-hidden="true"></i><strong>草甸小径</strong><span>沿着野花走向门前</span></button>
+        <button type="button" class="preset" data-view="cabin" aria-pressed="false"><i class="ico cabin" aria-hidden="true"></i><strong>牧屋侧景</strong><span>从石墙边看屋檐</span></button>
+        <button type="button" class="preset" data-view="peaks" aria-pressed="false"><i class="ico mountain" aria-hidden="true"></i><strong>雪峰远眺</strong><span>越过岩石坡肩望向谷口</span></button>
+        <button type="button" class="preset" data-view="pond" aria-pressed="false"><i class="ico mountain" aria-hidden="true"></i><strong>雪峰倒影</strong><span>从山泉浅潭岸边望向雪峰</span></button>
+        <button type="button" class="preset" data-view="grove" aria-pressed="false"><i class="ico leaf" aria-hidden="true"></i><strong>落叶松林</strong><span>循着林间支路望向牧屋</span></button>
+        <button type="button" class="preset" data-view="pasture" aria-pressed="false"><i class="ico seed" aria-hidden="true"></i><strong>山坡牧场</strong><span>贴着石墙回望草坡与木屋</span></button>
+      </div>
+    </section>
+    <button class="tool exit-quiet" id="reveal" type="button" hidden><i class="ico corners" aria-hidden="true"></i><span>退出纯享</span></button>
+    <div class="loading" id="loading" role="status">正在绘制山间景色…</div>
+    <div class="toast chrome" id="message" role="status" hidden></div>
+    <noscript>请启用 JavaScript 后重新加载页面。</noscript>
+  </main>
+  <dialog id="workspace-dialog" class="work-dialog" aria-labelledby="work-title">
+    <header class="work-head"><button id="work-back" class="work-icon" type="button" aria-label="返回上一层" hidden>←</button><h2 id="work-title"></h2><select id="work-style" aria-label="内容面板中的室内风格"><option value="cream">浅木奶油</option><option value="vintage">暖木复古</option><option value="blue">灰蓝绘本</option></select><button id="work-close" class="work-icon" type="button" aria-label="关闭内容">×</button></header>
+    <div id="tour-panel-dock"></div>
+    <div id="work-body" class="work-body"></div>
+  </dialog>
+</body>
+</html>
