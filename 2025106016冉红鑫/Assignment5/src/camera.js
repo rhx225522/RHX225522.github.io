@@ -73,7 +73,8 @@
     })).filter((segment)=>segment.lengthSquared>0);
     let view={...aerial}, mode='aerial', preset='aerial', location='outside';
     let move=null, queuedView=null, open=0, light=0, fade=0;
-    let goal, controls, grounded=false, eyeHeight=1.46, groundTravel=false;
+    let goal, controls, grounded=false, eyeHeight=1.46, groundTravel=false, seated=false;
+    const desk=studio.poses.find(point=>point.id==='desk');
     resetControls();
 
     function resetControls() {
@@ -195,9 +196,11 @@
     }
 
     function exit(now) {
-      if(move || location!=='inside') return;
+      if(location!=='inside') return;
+      if(move?.kind==='room')stopMove(false);
+      if(move)return;
       const door=studio.poses.find(point=>point.id==='door');
-      if(Math.hypot(view.x-door.world.x,view.z-door.world.z)>.30) {
+      if(seated||Math.hypot(view.x-door.world.x,view.z-door.world.z)>.30) {
         goInside(door,now,exit);
         return;
       }
@@ -298,34 +301,134 @@
       return path;
     }
 
-    function goInside(point,now,done) {
-      if(move||location!=='inside')return;
-      const start={...view};
+    function settleInside(destination) {
+      view={...destination};
+      controls.x=view.x;controls.y=view.y;controls.z=view.z;
+      controls.yaw=angleBetween(room.yaw,view.yaw);controls.pitch=view.pitch-room.pitch;
+      goal={...controls};move=null;
+    }
+
+    function stationPose(point) {
       const destination=pose(point.world.x,room.y,point.world.z,point.look.x,point.look.y,point.look.z);
       destination.pitch=clamp(destination.pitch,rad(-28),rad(30));
-      const path=roomRoute(start,destination);
-      if(!path.length)return;
-      const lengths=path.slice(1).map((p,i)=>Math.hypot(p.x-path[i].x,p.z-path[i].z));
-      const total=lengths.reduce((a,b)=>a+b,0);
-      move={kind:'room',started:now,duration:clamp(total*590,460,1950),sample(t){
-        const progress=smooth(t,0,1);
-        let walk=progress*total,index=0;
-        while(index<lengths.length-1&&walk>lengths[index])walk-=lengths[index++];
-        const at=lengths[index]?walk/lengths[index]:1;
-        const a=path[index], b=path[index+1];
-        return {...blend(start,destination,progress),x:mix(a.x,b.x,at),z:mix(a.z,b.z,at)};
+      return destination;
+    }
+
+    function roundRoomPath(path) {
+      const result=[path[0]];
+      for(let i=1;i<path.length-1;i++){
+        const a=path[i-1],b=path[i],c=path[i+1];
+        const before=Math.min(.30,.14/Math.hypot(b.x-a.x,b.z-a.z));
+        const after=Math.min(.30,.14/Math.hypot(c.x-b.x,c.z-b.z));
+        const u={x:mix(b.x,a.x,before),z:mix(b.z,a.z,before)};
+        const v={x:mix(b.x,c.x,after),z:mix(b.z,c.z,after)};
+        const curve=[u];
+        for(let j=1;j<=6;j++){
+          const t=j/6;
+          curve.push({x:mix(mix(u.x,b.x,t),mix(b.x,v.x,t),t),z:mix(mix(u.z,b.z,t),mix(b.z,v.z,t),t)});
+        }
+        if(curve.slice(1).every((point,j)=>clearLine(curve[j],point)))result.push(...curve);
+        else result.push(b);
+      }
+      result.push(path.at(-1));
+      return result;
+    }
+
+    function walkTime(t) {
+      const ramp=.17, scale=1/(1-ramp);
+      if(t<ramp)return t*t*scale/(2*ramp);
+      if(t>1-ramp)return 1-(1-t)**2*scale/(2*ramp);
+      return (t-ramp/2)*scale;
+    }
+
+    function roomWalk(start,destination,path) {
+      const distances=[0];
+      for(let i=1;i<path.length;i++)distances.push(distances[i-1]+Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z));
+      const total=distances.at(-1);
+      const position=distance=>{
+        const s=clamp(distance,0,total);
+        let i=1;
+        while(i<path.length-1&&s>distances[i])i++;
+        const a=path[i-1],b=path[i],t=(s-distances[i-1])/(distances[i]-distances[i-1]||1);
+        return {x:mix(a.x,b.x,t),z:mix(a.z,b.z,t)};
+      };
+      return {duration:clamp(total*925+380,410,3800),sample(t){
+        if(total<.02)return blend(start,destination,smooth(t,0,1));
+        const walk=walkTime(clamp((t-.12)/.76,0,1));
+        const distance=walk*total, at=position(distance), ahead=position(distance+.24), behind=position(distance-.09);
+        const yaw=Math.atan2(ahead.x-behind.x,behind.z-ahead.z);
+        const travelYaw=start.yaw+angleBetween(start.yaw,yaw)*smooth(t,0,.24);
+        const arrival=smooth(t,.67,1);
+        const drift=reduceMotion()?0:Math.sin(distance*2*Math.PI/.48)*.012*smooth(walk,0,.15)*(1-smooth(walk,.8,1));
+        return {...at,y:room.y+drift,yaw:travelYaw+angleBetween(travelYaw,destination.yaw)*arrival,
+          pitch:mix(mix(start.pitch,rad(-3),smooth(t,0,.35)),destination.pitch,arrival)};
+      }};
+    }
+
+    function startRoomMotion(now,phases,destination,done) {
+      const duration=phases.reduce((elapsed,phase)=>elapsed+phase.duration,0);
+      let index=0, phaseStart=0;
+      move={kind:'room',started:now,duration,sample(t){
+        const elapsed=t*duration;
+        while(index<phases.length-1 && elapsed>=phaseStart+phases[index].duration){
+          phases[index].sample(1);
+          phaseStart+=phases[index].duration;
+          index++;
+        }
+        return phases[index].sample(clamp((elapsed-phaseStart)/phases[index].duration,0,1));
       },end(time){
-        view=destination;
-        controls.x=destination.x;controls.y=destination.y;controls.z=destination.z;
-        controls.yaw=angleBetween(room.yaw,destination.yaw);controls.pitch=destination.pitch-room.pitch;
-        goal={...controls};move=null;
+        settleInside(destination);
         if(done)done(time);
         else if(queuedView)exit(time);
       }};
     }
 
+    function seatedPose(){
+      const {x,y,z}=studio.seat;
+      return pose(x,y,z,origin.x-.885,origin.y+1.38,origin.z-1.24);
+    }
+
+    function standUp(now,done) {
+      const start={...view}, above={...start,y:room.y}, side=stationPose(desk);
+      seated=false;
+      startRoomMotion(now,[
+        {duration:460,sample(t){studio.setChairPull(1);return blend(start,above,smooth(t,0,1));}},
+        {duration:380,sample(t){return blend(above,side,smooth(t,0,1));}},
+        {duration:480,sample(t){studio.setChairPull(1-smooth(t,0,1));return side;}}
+      ],side,done);
+    }
+
+    function goInside(point,now,done) {
+      if(location!=='inside')return;
+      if(move?.kind==='room')stopMove(false);
+      if(move)return;
+      if(seated){
+        if(point===desk){done?.(now);return;}
+        standUp(now,time=>goInside(point,time,done));
+        return;
+      }
+      const start={...view}, destination=stationPose(point), path=roomRoute(start,destination);
+      if(!path.length)return;
+      const walking=roomWalk(start,destination,roundRoomPath(path));
+      if(point!==desk){startRoomMotion(now,[walking],destination,done);return;}
+      const seat=seatedPose(), above={...seat,y:room.y,pitch:rad(-10)};
+      const glance=pose(destination.x,destination.y,destination.z,seat.x,origin.y+1.23,seat.z-.22);
+      glance.pitch=clamp(glance.pitch,rad(-27),rad(0));
+      startRoomMotion(now,[walking,
+        {duration:260,sample(t){return blend(destination,glance,smooth(t,0,1));}},
+        {duration:560,sample(t){studio.setChairPull(smooth(t,0,1));return glance;}},
+        {duration:510,sample(t){return blend(glance,above,smooth(t,0,1));}},
+        {duration:570,sample(t){return blend(above,seat,smooth(t,0,1));}}
+      ],seat,time=>{
+        seated=true;
+        if(done)done(time);
+        if(queuedView)exit(time);
+      });
+    }
+
     function stepInside(forward,side,distance) {
       if(move||location!=='inside')return;
+      if(seated){standUp(performance.now());return;}
       const yaw=room.yaw+controls.yaw;
       const dx=(Math.sin(yaw)*forward+Math.cos(yaw)*side)*distance;
       const dz=(-Math.cos(yaw)*forward+Math.sin(yaw)*side)*distance;
@@ -339,8 +442,15 @@
       if(location==='inside'&&!move)goal={...controls};
     }
 
-    function stopMove() {
+    function stopMove(clearQueue=true) {
       if(!move)return;
+      if(move.kind==='room'&&studio.chairPull>0){
+        studio.setChairPull(0);
+        seated=false;
+        settleInside(stationPose(desk));
+        if(clearQueue)queuedView=null;
+        return;
+      }
       const crossing=location==='entering'||location==='exiting';
       const inside=location==='inside'||(crossing&&view.z<threshold.z);
       if(location==='walking'||crossing){
@@ -353,11 +463,11 @@
         controls.x=view.x;controls.z=view.z;
         controls.yaw=angleBetween(base.yaw,view.yaw);
         controls.pitch=view.pitch-base.pitch;
-        if(inside)controls.y=view.y;
+        if(inside)controls.y=room.y;
         else eyeHeight=view.y-groundEye(view.x,view.z);
       }
       goal={...controls};
-      queuedView=null;
+      if(clearQueue)queuedView=null;
       move=null;
       fade=0;
     }
@@ -494,14 +604,16 @@
     }
     function lens() {
       const indoors=location==='inside'||location==='entering'||location==='exiting';
-      const fov=camera.aspect<1?T.MathUtils.radToDeg(2*Math.atan((indoors?.385:.365)/Math.max(.49,camera.aspect))):indoors?56:46;
+      const sitting=indoors?smooth(room.y-view.y,0,room.y-studio.seat.y):0;
+      const framing=indoors?mix(.385,.64,sitting):.365;
+      const fov=camera.aspect<1?T.MathUtils.radToDeg(2*Math.atan(framing/Math.max(.49,camera.aspect))):indoors?56:46;
       if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
     }
     function reset(now){ setView('aerial',now); }
     return {
       update,resize,rotate,stopRotation,dolly,setView,reset,walk,enter,exit,nearGround,canEnter,goInside,stepInside,pauseIndoor,stopMove,
       get preset(){return preset;},get location(){return location;},
-      get moving(){return Boolean(move);},get relocating(){return move?.kind==='fade'||move?.kind==='preset';},
+      get moving(){return Boolean(move);},get seated(){return seated;},get relocating(){return move?.kind==='fade'||move?.kind==='preset';},
       get groundTravel(){return groundTravel;},get open(){return open;},get light(){return light;},get fade(){return fade;}
     };
   };

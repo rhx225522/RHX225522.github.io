@@ -553,11 +553,12 @@
   tourPoint.addEventListener('click',()=>tourAction?.());
 
   function goToStudioPoint(point){
-    if(workPanels.opened||rig.moving||rig.location!=='inside')return;
-    beginMove((now)=>rig.goInside(point,now,point===desk&&tour.target==='desk'?()=>{
-      tour.arrived('computer');
-    }:undefined));
-    if(point===desk&&rig.moving)tour.moving('desk','computer');
+    if(workPanels.opened||rig.location!=='inside')return;
+    beginMove((now)=>rig.goInside(point,now));
+    if(point===desk){
+      if(rig.moving)tour.moving('desk','computer');
+      else if(rig.seated)tour.deskSettled();
+    }else tour.deskInterrupted();
   }
 
   function studioPick(x,y) {
@@ -849,7 +850,7 @@
   applyLighting(current,night);
   let last=performance.now(), skyTime=-2, animationTime=0;
   const skyRotation=new T.Quaternion();
-  let oldAngle=0, lastCatShadow=-Infinity;
+  let oldAngle=0, chairShadow=0, lastCatShadow=-Infinity;
   function frame(now) {
     const dt=Math.min(.22,Math.max(.001,(now-last)/1000));
     last=now;
@@ -892,11 +893,18 @@
     }
     if(!rig.moving){
       if(rig.location==='door')tour.arrived('door');
-      else if(rig.location==='inside')tour.arrived('desk');
+      else if(rig.location==='inside'){
+        tour.arrived('desk');
+        if(rig.seated)tour.deskSettled();
+      }
       else if(rig.preset==='meadow')tour.arrived('trail');
       else if(rig.preset==='aerial')tour.arrived('season');
     }
     studio.update(now/1000,dt,reduce);
+    if(chairShadow!==studio.chairPull&&(studio.chairPull===0||studio.chairPull===1)){
+      chairShadow=studio.chairPull;
+      sun.shadow.needsUpdate=true;
+    }
     cabin.updatePorchLights(night,animationTime,reduce);
     const angle=rig.open*1.67;
     if(Math.abs(angle-oldAngle)>.003){

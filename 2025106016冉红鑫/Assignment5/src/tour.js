@@ -7,7 +7,7 @@
     meadow:[2,'走向木屋','点「去小径」，到草甸小径'],
     trail:[2,'走向木屋','点光点，沿小径走到木屋'],
     door:[3,'打开房门','点木门进入工作室'],
-    desk:[4,'看看作品','点「书桌前」，走到桌旁'],
+    desk:[4,'看看作品','点「书桌前」，走过去坐下'],
     computer:[4,'看看作品','点老电脑，再点「项目预览」'],
     camera:[5,'试试相机','选一本相册，点右箭头翻一张'],
     finish:[6,'小屋留言','可以试试点点别的，开启你的自由探索模式！']
@@ -47,7 +47,7 @@
       if(pending==='trail')prompt='等镜头落在草甸小径';
       if(pending==='door')prompt='等镜头走到石阶前';
       if(pending==='desk')prompt='等房门打开，进入工作室';
-      if(pending==='computer')prompt='等镜头走到书桌前';
+      if(pending==='computer')prompt='等走到书桌前、拉开椅子并坐稳';
       if(step==='computer'&&inPanel){
         if(screen==='desktop'&&!projectsSeen)prompt='点「项目预览」';
         else if(projectsSeen)prompt='看完后，关闭电脑面板';
@@ -113,6 +113,12 @@
       moving,
       arrived(location){
         if(pending===location)set(location);
+      },
+      deskSettled(){
+        if(step==='desk')set('computer');
+      },
+      deskInterrupted(){
+        if(step==='desk'&&pending==='computer')set('desk');
       },
       seasonChanged(){
         if(step==='season'&&!pending)set('meadow');

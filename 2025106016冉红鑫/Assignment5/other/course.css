@@ -1,0 +1,36 @@
+:root {
+  color-scheme: light;
+  font: 16px/1.65 "Instrument Sans", system-ui, "Microsoft YaHei", sans-serif;
+  color: #19212a;
+  background: #f9fafb;
+  --accent: #345777;
+  --border: #d6dce3;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.site-head { border-bottom: 1px solid var(--border); background: #fff; padding: 14px max(18px, calc((100vw - 1040px) / 2)); }
+.site-head nav { display: flex; gap: 12px 22px; flex-wrap: wrap; align-items: center; }
+.site-head a { padding-block: 4px; }
+.site-head [aria-current="page"] { color: #19212a; font-weight: 700; }
+main { max-width: 1040px; margin: auto; padding: clamp(28px, 5vw, 64px) 18px; }
+h1 { margin: 0 0 .42em; font-size: clamp(30px, 6vw, 52px); line-height: 1.2; }
+h2 { margin: 0 0 .28em; font-size: 20px; }
+p { margin: 0 0 1em; }
+.lead { color: #505d69; max-width: 42rem; }
+.resume { display: grid; grid-template-columns: minmax(125px, 250px) 1fr; gap: clamp(20px, 5vw, 42px); align-items: start; }
+.portrait { display: block; width: 100%; border-radius: 6px; background: #ebedf0; }
+.resume-copy { display: grid; align-content: start; }
+.resume-copy ul { padding-inline-start: 1.25em; margin: 0 0 1.25em; }
+.controls { display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; }
+.button { display: inline-block; padding: 8px 14px; border: 1px solid #b7c8d7; border-radius: 6px; background: #e9eff5; font-weight: 650; text-decoration: none; }
+.button:hover { background: #dce8f1; }
+.course-grid { margin: 24px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.course-card { height: 100%; display: flex; flex-direction: column; padding: 18px; border: 1px solid var(--border); border-radius: 7px; background: #fff; }
+.course-card h2 a { color: inherit; }
+.course-card p { color: #505d69; margin-bottom: 0; }
+@media (max-width: 570px) {
+  .resume, .course-grid { grid-template-columns: 1fr; }
+  .portrait { max-width: 174px; }
+}

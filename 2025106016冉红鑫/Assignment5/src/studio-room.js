@@ -9,7 +9,7 @@
     blue:['#9baeb3','#c4ab8c','#647781','#dbc6a6','#e7e3d5','#648bb6','#f2e9d9','#ffe3b4']
   };
   const layouts=[
-    {id:'desk',name:'书桌前',x:-.92,z:.10,target:[-1.0,1.59,-1.24]},
+    {id:'desk',name:'书桌前',x:-.56,z:.14,target:[-1.0,1.38,-1.24]},
     {id:'shelf',name:'书架前',x:1.08,z:-.13,target:[1.18,1.00,-1.30]},
     {id:'window',name:'窗边',x:.15,z:-.85,target:[.12,1.61,-1.53]},
     {id:'door',name:'门口',x:.80,z:1.08,target:[.64,1.35,1.59]}
@@ -107,7 +107,8 @@
     }
     collision(-1.64,-1.43,-.42,-.875);
     const chair=new T.Group();
-    chair.position.set(-1.00,0,-.61);
+    const chairAtRest=-.61, chairTravel=.35;
+    chair.position.set(-1.00,0,chairAtRest);
     chair.rotation.y=-.17;
     parent.add(chair);
     solid(furniture,0,.818,0,.39,.072,.37,chair);
@@ -120,7 +121,18 @@
     const drape=solid(accent,.044,1.066,.166,.18,.306,.024,chair);
     drape.rotation.z=-.055;
     for(let i=0;i<8;i++)solid(cloth,-.034+i*.021,.938,.181,.0025,.032,.003,chair);
-    collision(-1.23,-.82,-.77,-.39);
+    const chairBounds={x0:-1.23,z0:-.82,x1:-.77,z1:-.39};
+    solids.push(chairBounds);
+    let chairPull=0;
+    function setChairPull(value){
+      if(value===chairPull)return;
+      chairPull=value;
+      const offset=value*chairTravel;
+      chair.position.z=chairAtRest+offset;
+      chairBounds.z0=-.82+offset;
+      chairBounds.z1=-.39+offset;
+    }
+    const seat=v(chair.position.x,cabin.floor+1.1,chairAtRest+chairTravel-.015).add(cabin.group.position);
     solid(cloth,-1.02,.418,-.33,1.28,.015,1.07);
     for(const x of [-1.58,-.47])solid(accent,x,.427,-.33,.019,.004,1.01);
     for(let i=0;i<25;i++)for(const z of [-.879,.219]){
@@ -471,7 +483,7 @@
       chimes.rotation.z=chimes.rotation.x*.31;
     }
     function targetPosition(item){return item.hit.getWorldPosition(outlinePos);}
-    return {parent,poses,solids,targets,pick,highlight,activate,update,targetPosition,setStyle,
-      get style(){return style;},lit:(id)=>lights[id],drawerIsOpen:()=>drawerOpen};
+    return {parent,poses,solids,targets,pick,highlight,activate,update,targetPosition,setStyle,setChairPull,seat,
+      get style(){return style;},get chairPull(){return chairPull;},lit:(id)=>lights[id],drawerIsOpen:()=>drawerOpen};
   };
 })();

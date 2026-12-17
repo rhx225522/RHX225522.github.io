@@ -117,3 +117,8 @@ button:focus-visible, a:focus-visible, .viewport:focus-visible { outline: 2px so
 @media (max-width: 360px) { .seasons .tool { gap: 3px; padding: 0 2px; font-size: 11px; } }
 @media (max-height: 470px) and (orientation: landscape) { .hero { top: 24%; } .hero h1 { font-size: 31px; } .hero p { margin-top: 9px; } .toolbar { bottom: 7px; } .view-panel { bottom: 64px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; } }
+
+.course-links { display: flex; gap: 8px; margin-top: 15px; }
+.course-links a { pointer-events: auto; padding: 5px 10px; border: 1px solid #fff3d672; border-radius: 6px; background: #20342be8; color: #fff9e7; font-size: 12px; text-decoration: none; }
+.course-links a:hover { background: #384b40; }
+#stage[data-near] .course-links, #stage[data-location=inside] .course-links, #stage[data-location=entering] .course-links, #stage:not([data-view=aerial]) .course-links { visibility: hidden; }

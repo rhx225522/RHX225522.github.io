@@ -66,7 +66,7 @@
 #tour-panel-dock[data-cue=desktop] ~ #work-body .projects-icon,
 #tour-panel-dock[data-cue=album-choice] ~ #work-body .album-choice,
 #tour-panel-dock[data-cue=album] ~ #work-body .carousel-next {
-  outline: 2px solid #f2d085;
+  outline: 2px solid var(--highlight, #f2d085);
   outline-offset: -2px;
 }
 .tour-point {
@@ -104,10 +104,11 @@
 }
 #stage[data-tour=desk] .tour-point::before { display: none; }
 #tour-panel-dock:not(:empty) { flex: none; padding: 7px 12px 0; }
-#tour-panel-dock .tour-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; padding: 6px 9px; box-shadow: none; }
+#tour-panel-dock .tour-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; padding: 6px 9px; box-shadow: none; border-color: var(--line); background: var(--well); color: var(--ink); }
 #tour-panel-dock .tour-head { display: contents; }
+#tour-panel-dock .tour-head strong { color: var(--highlight); }
 #tour-panel-dock .tour-card p { margin: 0; flex: 1; }
-#tour-panel-dock .tour-stop { order: 1; }
+#tour-panel-dock .tour-stop { order: 1; background: var(--card); border-color: var(--line); }
 
 @media(max-width: 700px) {
   .tools { grid-template-columns: repeat(5, minmax(0,1fr)); }
