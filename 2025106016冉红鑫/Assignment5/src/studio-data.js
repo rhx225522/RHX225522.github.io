@@ -30,7 +30,7 @@
     {id:'03',title:'长乐塬',category:'文化与设计',kind:'抗战工业遗址 IP 与文创',award:'新文科创意大赛校金奖',summary:'为宝鸡长乐塬抗战工业遗址设计角色、文创和研学故事。',role:'完成角色形象、视觉系统、文创延展和动画。',photos:images('03',13),videos:[['研学 · 中文',video('03','study-cn')],['研学 · 英文',video('03','study-en')],['故事 · 中文',video('03','story-cn')],['故事 · 英文',video('03','story-en')]]},
     {id:'04',title:'阿影',category:'影视与影像',kind:'AI 古风短剧',summary:'约 2 分 10 秒的古风叙事短片，以宫廷夜色和人物对峙串起故事。',role:'独立完成剧本、分镜规划、生图、配音和剪辑。',videos:[['完整短剧',video('04')]],story:true},
     {id:'05',title:'被尘封的老舍神作——猫城记',category:'影视与影像',kind:'知识类短视频',summary:'以真人出镜和 AI 画面讲解老舍的讽喻小说《猫城记》。',role:'整理资料、撰写讲稿、出镜及后期。',videos:[['观看成片',video('05')]]},
-    {id:'06',title:'冬之旅',category:'文化与设计',kind:'数智插画集',summary:'舒伯特二十四首艺术歌曲对应二十四幅插画，中德双语，共四十九页。',role:'负责插画生成、文本整理、版式与视觉系统。',photos:images('06',8),pdf:folder('06','winter.pdf')},
+    {id:'06',title:'冬之旅',category:'文化与设计',kind:'数智插画集',summary:'舒伯特二十四首艺术歌曲对应二十四幅插画，中德双语，共五十一页。',role:'负责插画生成、文本整理、版式与视觉系统。',photos:images('06',8),pdf:folder('06','winter.pdf')},
     {id:'07',title:'遇虹桥',category:'传播与运营',kind:'文旅、亲子与红色研学',summary:'用亲子游、研学和人物采访呈现不同的文旅内容。',links:posts.slice(0,3)},
     {id:'08',title:'大广赛国二作品分享',category:'传播与运营',kind:'小红书创作复盘',summary:'记录《黑眼圈求职记》从实拍方案转向 AI 制作后，如何解决角色形象与镜头连续性。',links:[posts[3]]},
     {id:'09',title:'鹿母题纹样设计',category:'文化与设计',kind:'传统纹样与四方连续',summary:'以鹿的传统寓意为线索，探索七种单幅风格和四套四方连续纹样。',role:'绘制母题，筛选并整理纹样。',photos:images('09',12)},
@@ -47,6 +47,6 @@
     ['spiral','沉默的螺旋','改变表达条件，观察私下立场与公开意见如何逐轮偏离。']
   ].map(([id,title,summary])=>({title,summary,cover:asset('experiments/'+id+'.webp'),url:asset('experiments/'+id+'.html')}));
   // Page images keep the reader usable from file:// without loading the original PDF.
-  const winter={pdf:folder('06','winter.pdf'),cover:folder('06','cover.webp'),count:49,page:number=>folder('06','pages/page-'+String(number).padStart(2,'0')+'.webp')};
+  const winter={pdf:folder('06','winter.pdf'),cover:folder('06','cover.webp'),count:51,page:number=>folder('06','pages/page-'+String(number).padStart(2,'0')+'.webp')};
   W.studioData={asset,books,projects,story,posts,experiments,winter,albums:window.AlpineAlbums||{inspiration:[],personal:[],notes:{}}};
 })();
